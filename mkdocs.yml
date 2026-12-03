@@ -63,7 +63,6 @@ extra_css:
   - css/extra.css
   - css/design.css
   - css/osano.css
-  - css/landing.css
   - css/rating.css
   - css/valkey.css
   - css/kapa.css
@@ -169,7 +168,16 @@ extra:
 nav:
   - 'Home': 'index.md'
   - get-help.md
-  - 'Install from Percona repository': 'installation.md'
+  - 'Overview':
+    - 'What is Percona Packages for Valkey?': 'overview/overview.md'
+    - 'What Percona offers': 'overview/offers.md'
+  - 'Quickstart guide': 'quick-start/index.md'
+  - 'Install Valkey':
+    - 'Overview': 'installation.md'
+    - 'Install from Percona repositories': 'installation/install-package.md'
+    - 'Run in Docker': 'installation/install-docker.md'
+    - 'Install from upstream Valkey repositories': 'installation/install-repo-pack.md'
+    - 'Connect to Valkey': 'installation/connect.md'
   - 'Migration guide':
     - "Migration from Redis to Valkey": migration-guide/migration.md
     - "Migrate a cluster": migration-guide/migrate-cluster.md
