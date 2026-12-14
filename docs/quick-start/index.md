@@ -6,9 +6,11 @@ For all installation options and supported operating systems, see [Install Valke
 
 ## Prerequisites
 
-* A [supported Linux distribution](../installation.md) on x86_64 or ARM64, or a host with Docker installed
-* A user with `sudo` privileges
-* No Redis installed on the same host. Valkey and Redis packages conflict with each other.
+* To install from packages:
+    * A [supported Linux distribution](../installation.md) on x86_64 or ARM64
+    * A user with `sudo` privileges
+    * No Redis installed on the same host. Valkey and Redis packages conflict with each other.
+* To run in Docker: a host with Docker installed, on x86_64 or ARM64
 
 ## Install and start Valkey
 
@@ -18,7 +20,7 @@ For all installation options and supported operating systems, see [Install Valke
 
         ```{.bash data-prompt="$"}
         $ sudo apt update
-        $ sudo apt install -y wget gnupg2 lsb-release
+        $ sudo apt install -y wget gnupg2 curl lsb-release
         $ wget https://repo.percona.com/apt/percona-release_latest.$(lsb_release -sc)_all.deb
         $ sudo dpkg -i percona-release_latest.$(lsb_release -sc)_all.deb
         ```
@@ -28,7 +30,7 @@ For all installation options and supported operating systems, see [Install Valke
         ```{.bash data-prompt="$"}
         $ sudo percona-release enable {{ valkey_repo }} release
         $ sudo apt update
-        $ sudo apt install percona-valkey-server
+        $ sudo apt install -y percona-valkey-server
         ```
 
         The installation enables and starts the `valkey-server` service.
@@ -71,10 +73,12 @@ For all installation options and supported operating systems, see [Install Valke
         $ docker run -d --name valkey -p 6379:6379 percona/valkey:latest
         ```
 
+        If the command fails with `port is already allocated`, another service is using port `6379` on the host. Map a different host port instead, for example `-p 6380:6379`.
+
     2. Check that the container is running:
 
         ```{.bash data-prompt="$"}
-        $ docker ps --filter name=valkey
+        $ docker ps --filter "name=^valkey$"
         ```
 
     In the next section, run `valkey-cli` inside the container by adding `docker exec -it valkey` before each command. For example: `docker exec -it valkey valkey-cli ping`.

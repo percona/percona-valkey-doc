@@ -1,6 +1,6 @@
 # Percona packages for Valkey release notes
 
-This page lists the release notes for Percona Packages for Valkey, grouped by major version. Use it to track new features, fixes and other changes in each release.
+This page lists the release notes for Percona Packages for Valkey, grouped by release series. Use it to track new features, fixes and other changes in each release.
 
 --8<-- "upgrade-urgency.md"
 
