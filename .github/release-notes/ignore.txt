@@ -1,0 +1,3 @@
+# Upstream Valkey tags the release-notes workflow should never add, one per line.
+# Example:
+# 9.1.5
