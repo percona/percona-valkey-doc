@@ -22,7 +22,7 @@ on:
 
 env:
   MIN_VERSION: "7.2.4-rc1"    # oldest upstream release to track (the first Valkey release)
-  INCLUDE_RC: "true"          # also track release candidates
+  INCLUDE_RC: "false"         # release candidates are not documented
   REVIEWERS: "Andriciuc"      # comma-separated GitHub logins asked to review
   BRANCH: "release-notes/upstream-sync"
   BASE: "main"
