@@ -137,3 +137,28 @@ The repository includes the following directories and files:
    - `.icons` - The folder with the icons used in the documentation
    - overrides - The folder with the Material theme template customization for builds
 - `site` - This is where the output HTML files are put after the build
+
+## Release notes from upstream
+
+The `Sync Valkey release notes` workflow (`.github/workflows/release-notes-sync.yml`) checks the [Valkey server releases](https://github.com/valkey-io/valkey/releases) every Monday. Modules such as valkey-search or valkey-json live in other repositories and are not tracked. When a release has no page in `docs/release-notes/` yet, it:
+
+1. Generates the page from `.github/release-notes/template.md`, with a link to the upstream notes at the top.
+2. Adds the release to `docs/release-notes/release-notes.md` and to the `Release notes` nav in `mkdocs.yml`.
+3. Opens a pull request on the `release-notes/upstream-sync` branch and requests a review. Releases found later are added to the same PR until it is merged.
+
+To change the layout of generated pages, edit the template. To change which releases are tracked or who reviews, edit the `env` block at the top of the workflow. To skip a release, add its tag to `.github/release-notes/ignore.txt`. To add a specific release now, run the workflow from the **Actions** tab and fill in **tags**.
+
+To try it locally (no changes are made with `--dry-run`):
+
+```sh
+python .github/scripts/sync_release_notes.py --dry-run
+```
+
+### Security
+
+- Upstream is only read through the public GitHub releases API. The workflow writes only to this repository: the `release-notes/upstream-sync` branch and its PR.
+- Upstream text is treated as untrusted. Raw HTML is escaped, `javascript:`-style links and snippet includes (`--8<--`) are removed, and generated pages set `render_macros: false` so mkdocs-macros never runs Jinja from upstream text.
+- The workflow runs the generator from `main`, never from the PR branch, and refuses to commit anything outside `docs/release-notes/` and `mkdocs.yml`.
+- The job has only `contents: write` and `pull-requests: write`, the token is not stored in the checkout, actions are pinned to commit SHAs, and the workflow does not run in forks.
+- The job runs in the `release-notes-sync` environment, which GitHub creates on the first run. If you use a personal access token, store it as `RN_SYNC_TOKEN` in that environment, not as a repository secret.
+- Keep `render_macros: false` in `.github/release-notes/template.md`. Without it, `{{ }}` in upstream notes would be run at build time.

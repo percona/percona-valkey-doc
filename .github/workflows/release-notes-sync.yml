@@ -1,0 +1,136 @@
+name: Sync Valkey release notes
+
+# Checks https://github.com/valkey-io/valkey/releases for releases that have no
+# page in docs/release-notes/ yet, generates them from
+# .github/release-notes/template.md and opens (or updates) one pull request.
+#
+# Upstream is only read (public releases API). Nothing is written outside this repository.
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays, 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "Only these upstream tags, comma-separated (empty = every new release)"
+        required: false
+        default: ""
+      dry_run:
+        description: "List what would be added, change nothing"
+        type: boolean
+        default: false
+
+env:
+  MIN_VERSION: "9.2.0"        # oldest upstream release to track
+  INCLUDE_RC: "false"         # also track release candidates
+  REVIEWERS: "Andriciuc"      # comma-separated GitHub logins asked to review
+  BRANCH: "release-notes/upstream-sync"
+  BASE: "main"
+
+# No permissions by default; the job below asks only for what it needs.
+permissions: {}
+
+concurrency:
+  group: release-notes-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync release notes
+    # Never run in forks.
+    if: github.repository == 'percona/percona-valkey-doc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Dedicated environment: store RN_SYNC_TOKEN (if used) as a secret of this
+    # environment, not of the whole repo, and add protection rules there if wanted.
+    environment: release-notes-sync
+    permissions:
+      contents: write        # push the sync branch
+      pull-requests: write   # open or update the PR, request review
+    env:
+      # A PAT in RN_SYNC_TOKEN is only needed if the org blocks GITHUB_TOKEN from opening PRs.
+      GH_TOKEN: ${{ secrets.RN_SYNC_TOKEN || github.token }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ env.BASE }}
+          fetch-depth: 0
+          # Do not leave the token in .git/config while the generator runs.
+          persist-credentials: false
+
+      - name: Validate manual inputs
+        env:
+          TAGS: ${{ inputs.tags }}
+        run: |
+          tag_re='^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?(,[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?)*$'
+          if [ -n "$TAGS" ] && ! [[ "$TAGS" =~ $tag_re ]]; then
+            echo "::error::tags must look like 9.2.2 or 9.2.0-rc1,9.1.5"
+            exit 1
+          fi
+
+      - name: Copy the generator from main
+        # Always run main's reviewed script and template, never the copy on the PR branch.
+        run: |
+          mkdir -p "$RUNNER_TEMP/rn-tools/.github"
+          cp -R .github/scripts .github/release-notes "$RUNNER_TEMP/rn-tools/.github/"
+
+      - name: Start from the open sync PR, or from main
+        id: base
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --base "$BASE" --state open \
+                 --json number,headRepositoryOwner \
+                 --jq "map(select(.headRepositoryOwner.login == \"${GITHUB_REPOSITORY_OWNER}\")) | .[0].number // empty")
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+          if [ -n "$pr" ]; then
+            # Keep any edits the reviewer already pushed to the PR branch.
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -B "$BRANCH" "origin/$BASE"
+          fi
+
+      - name: Generate release notes
+        id: gen
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAGS: ${{ inputs.tags }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(--repo-root "$GITHUB_WORKSPACE" --min-version "$MIN_VERSION" --base-ref "origin/$BASE"
+                --reviewers "$REVIEWERS" --pr-body "$RUNNER_TEMP/pr-body.md")
+          [ "$INCLUDE_RC" = "true" ] && args+=(--include-rc)
+          [ -n "$TAGS" ] && args+=(--tags "$TAGS")
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          python3 "$RUNNER_TEMP/rn-tools/.github/scripts/sync_release_notes.py" "${args[@]}"
+
+      - name: Commit, push and open or update the PR
+        if: steps.gen.outputs.added != '' && inputs.dry_run != true
+        env:
+          ADDED: ${{ steps.gen.outputs.added }}
+          PR: ${{ steps.base.outputs.pr }}
+        run: |
+          # Only the generated pages, the index and the nav may change.
+          git add -- docs/release-notes mkdocs.yml
+          unexpected=$(git diff --cached --name-only | grep -Ev '^(docs/release-notes/[^/]+\.md|mkdocs\.yml)$' || true)
+          if [ -n "$unexpected" ]; then
+            echo "::error::Refusing to commit unexpected files: $unexpected"
+            exit 1
+          fi
+          git commit -m "Add Valkey ${ADDED//,/, } release notes from upstream"
+
+          # Credentials exist only for this step, through gh's credential helper.
+          gh auth setup-git
+          git push --force-with-lease origin "HEAD:refs/heads/$BRANCH"
+
+          if [ -n "$PR" ]; then
+            gh pr edit "$PR" --body-file "$RUNNER_TEMP/pr-body.md" --add-reviewer "$REVIEWERS"
+            gh pr comment "$PR" --body "Added release notes for ${ADDED//,/, } from upstream."
+          else
+            gh pr create \
+              --base "$BASE" --head "$BRANCH" \
+              --title "Release notes: Valkey ${ADDED//,/, }" \
+              --body-file "$RUNNER_TEMP/pr-body.md" \
+              --reviewer "$REVIEWERS"
+          fi
