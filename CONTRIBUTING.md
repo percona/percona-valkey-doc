@@ -146,6 +146,8 @@ The `Sync Valkey release notes` workflow (`.github/workflows/release-notes-sync.
 2. Adds the release to `docs/release-notes/release-notes.md` and to the `Release notes` nav in `mkdocs.yml`.
 3. Opens a pull request on the `release-notes/upstream-sync` branch and requests a review. Releases found later are added to the same PR until it is merged.
 
+Patch releases (for example, 9.2.1) list every upstream item. New minor releases (for example, 9.3.0 and its release candidates) keep only the Security fixes, Behavior changes and New features sections, followed by a line that counts the remaining items and links to the upstream notes. To change which sections are kept, edit `KEEP_SECTIONS_MINOR` in `.github/scripts/sync_release_notes.py`.
+
 To change the layout of generated pages, edit the template. To change which releases are tracked or who reviews, edit the `env` block at the top of the workflow. To skip a release, add its tag to `.github/release-notes/ignore.txt`. To add a specific release now, run the workflow from the **Actions** tab and fill in **tags**.
 
 To try it locally (no changes are made with `--dry-run`):
