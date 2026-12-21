@@ -60,7 +60,7 @@ def set_root(root: Path) -> None:
 
 
 set_root(TOOLS)
-MAX_NEW = 20  # safety cap on pages added in one run
+MAX_NEW = 20  # pages added per run; the oldest go first and the rest wait for the next run
 
 TAG_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-rc(\d+))?$")
 
@@ -408,12 +408,16 @@ def changed_tags(base_ref: str) -> list[str]:
     return sorted(tags, key=version_key, reverse=True)
 
 
-def pr_body(tags: list[str], reviewers: str) -> str:
+def pr_body(tags: list[str], reviewers: str, remaining: int = 0) -> str:
     upstream = "\n".join(
         f"- **{label(t)}**: {UPSTREAM_RELEASE_URL.format(tag=t)}" for t in tags
     )
     files = "\n".join(f"- `docs/release-notes/{t}.md`" for t in tags)
     who = " ".join(f"@{r.strip()}" for r in reviewers.split(",") if r.strip())
+    waiting = ""
+    if remaining:
+        waiting = (f"**{remaining} more upstream releases are waiting.** At most {MAX_NEW} are added per run. "
+                   "Run the workflow again, or wait for the next scheduled run, to add them to this PR.\n\n")
     return f"""## Upstream Valkey release notes
 
 Compare against the upstream notes while reviewing:
@@ -435,7 +439,7 @@ The index page (`docs/release-notes/release-notes.md`) and the `Release notes` n
 - [ ] Items that do not apply to Percona packages are removed
 - [ ] Links resolve in the built site
 
-Review requested from {who or "the docs team"}. Created by the `Sync Valkey release notes` workflow, which adds new releases to this PR until it is merged. To skip a release for good, add its tag to `.github/release-notes/ignore.txt`.
+{waiting}Review requested from {who or "the docs team"}. Created by the `Sync Valkey release notes` workflow, which adds new releases to this PR until it is merged. To skip a release for good, add its tag to `.github/release-notes/ignore.txt`.
 """
 
 
@@ -481,9 +485,8 @@ def main() -> int:
             continue
         pending.append(rel)
     pending.sort(key=lambda r: version_key(r["tag_name"]))
-    if len(pending) > MAX_NEW:
-        sys.exit(f"{len(pending)} new releases found, more than the cap of {MAX_NEW}; "
-                 "raise --min-version or pass --tags")
+    remaining = max(0, len(pending) - MAX_NEW)
+    pending = pending[:MAX_NEW]
 
     for rel in pending:
         tag = rel["tag_name"]
@@ -495,16 +498,18 @@ def main() -> int:
         update_nav(tag)
     if not pending:
         print("no new upstream releases")
+    if remaining:
+        print(f"{remaining} more new releases wait for the next run (at most {MAX_NEW} per run)")
 
     added = ",".join(r["tag_name"] for r in pending)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
-            fh.write(f"added={added}\n")
+            fh.write(f"added={added}\nremaining={remaining}\n")
 
     if args.pr_body and not args.dry_run:
         tags = changed_tags(args.base_ref)
         if tags:
-            Path(args.pr_body).write_text(pr_body(tags, args.reviewers), encoding="utf-8")
+            Path(args.pr_body).write_text(pr_body(tags, args.reviewers, remaining), encoding="utf-8")
     return 0
 
 
