@@ -15,4 +15,3 @@ render_macros: false
 Upgrade urgency **${urgency}**.${urgency_text}
 
 ${body}
-${links}

@@ -6,8 +6,10 @@ that is at or above --min-version and has no page in docs/release-notes/ yet,
 this script:
 
   * renders docs/release-notes/<tag>.md from .github/release-notes/template.md
-    (Percona style: contributor handles removed, PR numbers turned into links,
-    sentence-case headings, link to the upstream notes at the top),
+    (Percona style: contributor handles removed, PR numbers turned into inline
+    links, sentence-case headings, link to the upstream notes at the top;
+    for new minor releases (x.y.0) only the sections in KEEP_SECTIONS_MINOR
+    are kept and the rest is summarised with a link to upstream),
   * adds the release to docs/release-notes/release-notes.md,
   * adds the release to the "Release notes" nav in mkdocs.yml,
   * writes a pull request body listing every release that differs from
@@ -188,6 +190,36 @@ def setext_to_atx(lines: list[str]) -> list[str]:
     return out
 
 
+# For new minor releases (x.y.0 and its RCs) upstream lists hundreds of items.
+# Keep only the sections that matter when upgrading; count the rest.
+KEEP_SECTIONS_MINOR = [
+    re.compile(r"^security\b", re.I),
+    re.compile(r"^behaviou?r changes?\b", re.I),
+    re.compile(r"^new features\b", re.I),
+]
+
+
+def is_minor_release(tag: str) -> bool:
+    return version_key(tag)[2] == 0
+
+
+def trim_minor(body: list[str], tag: str) -> list[str]:
+    """Keep intro text and the KEEP_SECTIONS_MINOR sections; summarise the rest."""
+    out, keep, dropped = [], True, 0
+    for line in body:
+        if line.startswith("### "):
+            keep = any(p.match(line[4:]) for p in KEEP_SECTIONS_MINOR)
+        if keep:
+            out.append(line)
+        elif line.startswith("* "):
+            dropped += 1  # top-level items only; wrapped lines and sub-items are not counted
+    if dropped:
+        out += ["", f"This release also includes {dropped} other improvements and bug fixes. "
+                    f"For the full list, see the [Valkey {label(tag)} release notes]"
+                    f"({UPSTREAM_RELEASE_URL.format(tag=tag)})."]
+    return out
+
+
 def convert(release: dict) -> dict:
     tag = release["tag_name"]
     lines = sanitize((release.get("body") or "").replace("\r\n", "\n").replace("\r", "\n").split("\n"))
@@ -210,15 +242,11 @@ def convert(release: dict) -> dict:
         heading = f"Valkey {label(tag)} - Released {published:%a %d %B %Y}"
 
     urgency, urgency_text = "LOW", ""
-    body, links, seen, skipping, in_urgency = [], [], set(), False, False
+    body, skipping, in_urgency = [], False, False
 
     def link_group(m: re.Match) -> str:
         nums = re.findall(r"\d+", m.group(1))
-        for n in nums:
-            if n not in seen:
-                seen.add(n)
-                links.append(f"[#{n}]: {UPSTREAM_PR_URL.format(num=n)}")
-        return "(" + ", ".join(f"[#{n}]" for n in nums) + ")"
+        return "(" + ", ".join(f"[#{n}]({UPSTREAM_PR_URL.format(num=n)})" for n in nums) + ")"
 
     for raw in lines:
         line = raw.rstrip()
@@ -248,6 +276,9 @@ def convert(release: dict) -> dict:
         line = re.sub(r"^(\s*)[-+] ", r"\1* ", line)
         body.append(line)
 
+    if is_minor_release(tag):
+        body = trim_minor(body, tag)
+
     # Blank line around headings, no runs of blank lines, trimmed ends.
     text = "\n".join(body)
     text = re.sub(r"\n*(^### .*$)\n*", r"\n\n\1\n\n", text, flags=re.M)
@@ -260,7 +291,6 @@ def convert(release: dict) -> dict:
         "urgency": urgency,
         "urgency_text": urgency_text,
         "body": text,
-        "links": ("\n" + "\n".join(links) + "\n") if links else "",
     }
 
 
