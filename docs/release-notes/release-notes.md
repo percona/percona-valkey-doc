@@ -4,6 +4,12 @@ This page lists the release notes for Percona Packages for Valkey, grouped by re
 
 --8<-- "upgrade-urgency.md"
 
+## Version 9.2.x
+
+* [9.2.2](9.2.2.md)
+* [9.2.1](9.2.1.md)
+* [9.2.0](9.2.0.md)
+
 ## Version 9.0.x
 
 * [9.0.0](9.0.0.md)

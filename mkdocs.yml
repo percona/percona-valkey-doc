@@ -183,6 +183,10 @@ nav:
     - "Migrate a cluster": migration-guide/migrate-cluster.md
   - Release notes:
     - "Release notes index": release-notes/release-notes.md
+    - 9.2.x:
+      - "9.2.2": release-notes/9.2.2.md
+      - "9.2.1": release-notes/9.2.1.md
+      - "9.2.0": release-notes/9.2.0.md
     - 9.0.x:
       - "9.0.0": release-notes/9.0.0.md
     - 8.1.x:
