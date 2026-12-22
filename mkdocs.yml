@@ -190,12 +190,32 @@ nav:
       - "8.1.0 RC2": release-notes/8.1.0-rc2.md
       - "8.1.0 RC1": release-notes/8.1.0-rc1.md
     - 8.0.x:
+      - "8.0.13": release-notes/8.0.13.md
+      - "8.0.12": release-notes/8.0.12.md
+      - "8.0.11": release-notes/8.0.11.md
+      - "8.0.10": release-notes/8.0.10.md
+      - "8.0.9": release-notes/8.0.9.md
+      - "8.0.8": release-notes/8.0.8.md
+      - "8.0.7": release-notes/8.0.7.md
+      - "8.0.6": release-notes/8.0.6.md
+      - "8.0.5": release-notes/8.0.5.md
+      - "8.0.4": release-notes/8.0.4.md
+      - "8.0.3": release-notes/8.0.3.md
       - "8.0.2": release-notes/8.0.2.md
       - "8.0.1": release-notes/8.0.1.md
       - "8.0.0 GA": release-notes/8.0.0.md
       - "8.0.0 RC2": release-notes/8.0.0-rc2.md
       - "8.0.0 RC1": release-notes/8.0.0-rc1.md
     - 7.2.x:
+      - "7.2.17": release-notes/7.2.17.md
+      - "7.2.16": release-notes/7.2.16.md
+      - "7.2.15": release-notes/7.2.15.md
+      - "7.2.14": release-notes/7.2.14.md
+      - "7.2.13": release-notes/7.2.13.md
+      - "7.2.12": release-notes/7.2.12.md
+      - "7.2.11": release-notes/7.2.11.md
+      - "7.2.10": release-notes/7.2.10.md
+      - "7.2.9": release-notes/7.2.9.md
       - "7.2.8": release-notes/7.2.8.md
       - "7.2.7": release-notes/7.2.7.md
       - "7.2.6 GA": release-notes/7.2.6.md
